@@ -1,4 +1,3 @@
-
 import os
 import re
 import time
@@ -36,12 +35,26 @@ GROQ_MODEL = os.getenv(
 
 
 # --------------------------------------------------
-# Initialize embeddings and LLM
+# Lazy initialization of embeddings
 # --------------------------------------------------
 
-embeddings = HuggingFaceEmbeddings(
-    model_name=EMBEDDING_MODEL
-)
+_embeddings = None
+
+
+def get_embeddings():
+    global _embeddings
+
+    if _embeddings is None:
+        _embeddings = HuggingFaceEmbeddings(
+            model_name=EMBEDDING_MODEL
+        )
+
+    return _embeddings
+
+
+# --------------------------------------------------
+# Initialize LLM
+# --------------------------------------------------
 
 llm = ChatGroq(
     model=GROQ_MODEL,
@@ -76,7 +89,7 @@ def safe_collection_name(session_id: str) -> str:
 def get_vectorstore(session_id: str) -> Chroma:
     return Chroma(
         collection_name=safe_collection_name(session_id),
-        embedding_function=embeddings,
+        embedding_function=get_embeddings(),
         persist_directory=CHROMA_DIR,
     )
 
